@@ -41,19 +41,6 @@ raw.plot(mode = 'raw')
 raw.plot(n_channels = 10)
 ```
 
-### Working with Data
-
-```python
-# Data shape: (n_channels, n_samples)
-print(f'Shape: {raw.data.shape}')
-print(f'Duration: {raw.info["duration"]:.2f} seconds')
-print(f'Sampling rate: {raw.sfreq} Hz')
-
-# Extract specific channels
-ch_indices = [0, 5, 10]
-subset = raw.data[ch_indices, :]
-```
-
 ## Notes
 
 Rewritten from scratch based on [OTB-Python](https://github.com/OTBioelettronica/OTB-Python) scripts. For research use only.
