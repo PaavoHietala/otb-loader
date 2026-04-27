@@ -348,14 +348,14 @@ class OTBplus:
             'ch_metadata': self._ch_metadata[:self.n_channels],
         })
     
-    def _normalize_for_plot(self, n_channels, mode = 'per_channel'):
+    def _normalize_for_plot(self, channels, mode = 'per_channel'):
         '''
         Normalize channels for plotting with vertical separation.
         
         Parameters
         ----------
-        n_channels : int
-            Number of channels to normalize
+        channels : list of int
+            List of channel indices to normalize
         mode : str, default='per_channel'
             Normalization mode:
             - 'per_channel': Each channel independently scaled to fit in its row
@@ -364,25 +364,26 @@ class OTBplus:
         Returns
         -------
         np.ndarray
-            Normalized data array of shape (n_channels, n_samples)
+            Normalized data array of shape (len(channels), n_samples)
         '''
 
+        n_channels = len(channels)
         normalized = np.zeros((n_channels, self.n_samples))
         
         if mode == 'raw':
-            global_max = np.max(np.abs(self.data[:n_channels, :]))
+            global_max = np.max(np.abs(self.data[channels, :]))
             scale = 2 * global_max if global_max > 0 else 1.0
             
-            for ch_idx in range(n_channels):
-                normalized[ch_idx, :] = self.data[ch_idx, :] / scale - ch_idx
+            for plot_idx, ch_idx in enumerate(channels):
+                normalized[plot_idx, :] = self.data[ch_idx, :] / scale - plot_idx
         else:
-            for ch_idx in range(n_channels):
+            for plot_idx, ch_idx in enumerate(channels):
                 ch_data = self.data[ch_idx, :]
                 ch_max = np.max(np.abs(ch_data))
                 if ch_max > 0:
-                    normalized[ch_idx, :] = ch_data / (2 * ch_max) - ch_idx
+                    normalized[plot_idx, :] = ch_data / (2 * ch_max) - plot_idx
                 else:
-                    normalized[ch_idx, :] = ch_data - ch_idx
+                    normalized[plot_idx, :] = ch_data - plot_idx
         
         return normalized
 
@@ -421,7 +422,7 @@ class OTBplus:
         
         return '\n'.join(tooltip_lines)
 
-    def _setup_interactive_tooltips(self, fig, ax, n_channels):
+    def _setup_interactive_tooltips(self, fig, ax, channels):
         '''
         Set up interactive tooltip functionality for the plot.
         
@@ -431,8 +432,8 @@ class OTBplus:
             Figure object
         ax : matplotlib.axes.Axes
             Axes object
-        n_channels : int
-            Number of channels displayed
+        channels : list of int
+            List of channel indices being displayed
         '''
 
         annot = ax.annotate('',
@@ -485,8 +486,8 @@ class OTBplus:
             if not hover_state['enabled'] or event.inaxes != ax or event.ydata is None:
                 return
             
-            for ch_idx in range(n_channels):
-                if abs(event.ydata - (-ch_idx)) < 0.3:
+            for plot_idx, ch_idx in enumerate(channels):
+                if abs(event.ydata - (-plot_idx)) < 0.3:
                     if hover_state['current_channel'] != ch_idx:
                         hover_state['current_channel'] = ch_idx
                         
@@ -512,7 +513,11 @@ class OTBplus:
         
         print('Press \'t\' to toggle tooltips on/off')
 
-    def plot(self, mode = 'per_channel', n_channels = None, tooltips = True):
+    def plot(self,
+             mode = 'per_channel',
+             n_channels = None,
+             channels = None,
+             tooltips = True):
         '''
         Plot the signal data with optional interactive hover tooltips.
 
@@ -523,7 +528,10 @@ class OTBplus:
             - 'per_channel': Each channel independently scaled (default)
             - 'raw': All channels scaled by the same factor
         n_channels : int, optional
-            Number of channels to plot. If None, plot all channels
+            Number of channels to plot from the start.
+            Ignored if channels is provided
+        channels : list of int, optional
+            Specific channel indices to plot. If provided, overrides n_channels
         tooltips : bool, default=True
             Whether to enable interactive tooltips on hover (default: True)
 
@@ -532,22 +540,27 @@ class OTBplus:
         fig, ax : matplotlib figure and axes
         '''
 
-        if n_channels is None:
-            n_channels = self.n_channels
-
-        n_channels = min(n_channels, self.n_channels)
+        if channels is not None:
+            channels = [idx for idx in channels if 0 <= idx < self.n_channels]
+            if not channels:
+                raise ValueError('No valid channel indices provided')
+        else:
+            if n_channels is None:
+                n_channels = self.n_channels
+            n_channels = min(n_channels, self.n_channels)
+            channels = list(range(n_channels))
 
         plt.ion()
-        fig, ax = plt.subplots(figsize = (14, min(10, n_channels * 0.5 + 2)))
+        fig, ax = plt.subplots(figsize = (14, min(10, len(channels) * 0.5 + 2)))
 
-        plot_data = self._normalize_for_plot(n_channels, mode = mode)
-        for ch_idx in range(n_channels):
-            ax.plot(self.times, plot_data[ch_idx, :],
+        plot_data = self._normalize_for_plot(channels, mode = mode)
+        for plot_idx, ch_idx in enumerate(channels):
+            ax.plot(self.times, plot_data[plot_idx, :],
                    linewidth = 0.5,
                    label = self.ch_names[ch_idx])
 
-        ax.set_yticks(-np.arange(n_channels))
-        ax.set_yticklabels(self.ch_names[:n_channels])
+        ax.set_yticks(-np.arange(len(channels)))
+        ax.set_yticklabels([self.ch_names[i] for i in channels])
         ax.set_ylabel('Channel', fontsize = 11)
         ax.set_xlabel('Time (s)', fontsize = 11)
         ax.set_xlim(self.times[0], self.times[-1])
@@ -559,10 +572,10 @@ class OTBplus:
         ax.set_title(title, fontsize = 12, fontweight = 'bold')
 
         plt.tight_layout()
-        plt.show(block = False)
+        plt.show()
 
         if tooltips:
-            self._setup_interactive_tooltips(fig, ax, n_channels)
+            self._setup_interactive_tooltips(fig, ax, channels)
 
         return fig, ax
 

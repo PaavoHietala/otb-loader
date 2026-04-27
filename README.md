@@ -38,8 +38,11 @@ raw.plot()
 raw.plot(mode = 'raw')
 
 # Plot subset of channels
-raw.plot(n_channels = 10)
+raw.plot(n_channels = 10) # plot first 10 channels
+raw.plot(channels = [0, 2, 5])  # specify channel indices
 ```
+
+Toggle interactive tooltips by pressing `t` while the plot window is active. Hover over channels to see their names and values at the cursor position.
 
 ## Notes
 
