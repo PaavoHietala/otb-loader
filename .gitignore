@@ -3,4 +3,5 @@ __pycache__
 *.otb+
 *.tar
 *.xml
+*.otb4
 data/

@@ -1,6 +1,6 @@
 # OTB+ File Reader
 
-Python reader for OT Bioelettronica biosignal files (.otb+).
+Python reader for OT Bioelettronica biosignal files (.otb+ and .otb4).
 
 ## Installation
 
@@ -13,10 +13,11 @@ pip install numpy matplotlib
 ### Basic Loading
 
 ```python
-from otb import OTBplus
+from otb import load
 
-# Load file
-raw = OTBplus('recording.otb+')
+# The loader selects OTBplus or OTB4 based on the file extension.
+raw = load('recording.otb+')
+# raw = load('recording.otb4')
 
 # Access data and metadata
 data = raw.data        # numpy array (n_channels, n_samples)
