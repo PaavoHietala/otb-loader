@@ -1,16 +1,66 @@
-'''Reader for OTB4 archives with track-based metadata.'''
+'''
+Reader for OTB4 archives with track-based metadata.
+'''
 
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from otbplus import OTBplus
+from otbbase import OTBBase
 
 
-class OTB4(OTBplus):
-    '''Load the first input track described by an OTB4 archive.'''
+class OTB4(OTBBase):
+    '''
+    Reader for OTB4 recordings (see ``docs/otb4.md``).
+
+    Loads the signal stream of the first input track (title starting with
+    ``IN``) and the metadata of every track sharing that stream.
+
+    Parameters
+    ----------
+    file_path : str or pathlib.Path
+        Path to the ``.otb4`` file.
+
+    Attributes
+    ----------
+    See `OTBBase`.
+    '''
+
+    @staticmethod
+    def _track_scale(track):
+        '''
+        Compute a track's scale factor from its metadata.
+
+        Parameters
+        ----------
+        track : xml.etree.ElementTree.Element
+            ``TrackInfo`` element.
+
+        Returns
+        -------
+        float
+            ``ADC_Range / 2**ADC_Nbits * UnitOfMeasurementFactor / Gain``,
+            or 1.0 if ``ADC_Nbits`` is 0 (unscaled control data).
+        '''
+
+        n_bits = int(track.findtext('ADC_Nbits', '0'))
+        if n_bits == 0:
+            return 1.0
+        adc_range = float(track.findtext('ADC_Range', '1'))
+        unit_factor = float(track.findtext('UnitOfMeasurementFactor', '1'))
+        gain = float(track.findtext('Gain', '1'))
+        return adc_range / 2 ** n_bits * unit_factor / gain
 
     def _load_file(self):
+        '''
+        Extract the archive, parse ``Tracks_000.xml`` and load calibrated data.
+
+        Raises
+        ------
+        FileNotFoundError
+            If ``Tracks_000.xml``, an input track or its signal stream is missing.
+        '''
+
         with tempfile.TemporaryDirectory() as tmp_dir:
             self._extract_archive(tmp_dir)
             tracks_file = Path(tmp_dir) / 'Tracks_000.xml'
@@ -40,6 +90,7 @@ class OTB4(OTBplus):
             input_gain = float(track.findtext('Gain', '1'))
             self.ch_names = [f'Ch{idx:03d}' for idx in range(self.n_channels)]
             self._gains = [input_gain] * self.n_channels
+            self._scale_factors = [self._track_scale(track)] * self.n_channels
             self._adapter_ids = [self._device_name] * self.n_channels
             self._ch_metadata = [{
                 'description': '',
@@ -105,6 +156,7 @@ class OTB4(OTBplus):
 
                     self.ch_names[idx] = channel_name
                     self._gains[idx] = gain
+                    self._scale_factors[idx] = self._track_scale(stream_track)
                     self._adapter_ids[idx] = adapter_id
                     self._ch_metadata[idx] = {
                         'description': f'{title} channel {label}' if label else title,
@@ -123,10 +175,3 @@ class OTB4(OTBplus):
             self._raw_xml = tree
             self._load_signal_data(sig_file)
             self._apply_calibration()
-
-    def __repr__(self):
-        return (f'OTB4("{self.file_path.name}" | '
-                f'{self._device_name} | '
-                f'{self.n_channels} channels, '
-                f'{self.sfreq:.0f} Hz, '
-                f'{self.times[-1]:.2f} s)')

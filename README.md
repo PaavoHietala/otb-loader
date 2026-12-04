@@ -13,10 +13,10 @@ pip install numpy matplotlib
 ### Basic Loading
 
 ```python
-from otb import load
+import otb
 
 # The loader selects OTBplus or OTB4 based on the file extension.
-raw = load('recording.otb+')
+raw = otb.load('recording.otb+')
 # raw = load('recording.otb4')
 
 # Access data and metadata
