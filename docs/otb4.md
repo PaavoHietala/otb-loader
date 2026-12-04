@@ -32,8 +32,10 @@ Written by OTBioLab 4. An `.otb4` file is a renamed **tar archive**. Unlike OTB+
 The metadata carries the scale, so no device table is needed:
 
 $$
-\text{value} = \text{raw} \cdot \frac{\texttt{ADC\_Range}}{2^{\texttt{ADC\_Nbits}}} \cdot \frac{\texttt{UnitOfMeasurementFactor}}{\texttt{Gain}}
+\text{value} = \text{raw} \cdot \frac{R}{2^{N}} \cdot \frac{F}{G}
 $$
+
+where $R$ is `ADC_Range`, $N$ is `ADC_Nbits`, $F$ is `UnitOfMeasurementFactor` and $G$ is `Gain`.
 
 Tracks with `ADC_Nbits` of 0 are left unscaled.
 
