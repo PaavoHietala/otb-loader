@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-from infodict import InfoDict
+from .infodict import InfoDict
 
 
 class OTBBase:

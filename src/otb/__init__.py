@@ -4,9 +4,9 @@ Unified entry point: otb.load(filename) returns the reader matching the file typ
 
 from pathlib import Path
 
-from otb4 import OTB4
-from otbbase import OTBBase
-from otbplus import OTBplus
+from .base import OTBBase
+from .otb4 import OTB4
+from .otbplus import OTBplus
 
 # Add new formats here.
 READERS = {

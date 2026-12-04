@@ -6,7 +6,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from otbbase import OTBBase
+from .base import OTBBase
 
 
 class OTBplus(OTBBase):

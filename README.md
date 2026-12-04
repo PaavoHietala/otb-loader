@@ -5,8 +5,10 @@ Python reader for OT Bioelettronica biosignal files (.otb+ and .otb4).
 ## Installation
 
 ```bash
-pip install numpy matplotlib
+pip install git+https://github.com/PaavoHietala/otb-loader.git
 ```
+
+This also installs `numpy` and `matplotlib`. To pin a branch, tag or commit, append `@<ref>` to the URL. For development, clone the repository and run `pip install -e .`.
 
 ## Usage
 
@@ -17,7 +19,7 @@ import otb
 
 # The loader selects OTBplus or OTB4 based on the file extension.
 raw = otb.load('recording.otb+')
-# raw = load('recording.otb4')
+# raw = otb.load('recording.otb4')
 
 # Access data and metadata
 data = raw.data        # numpy array (n_channels, n_samples)

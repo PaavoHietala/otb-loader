@@ -5,3 +5,5 @@ __pycache__
 *.xml
 *.otb4
 data/
+build/
+*.egg-info/
